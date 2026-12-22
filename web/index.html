@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; worker-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#142936">
+  <title>Solar Observatory · hesam</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="analysis.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar"><div class="brand"><span aria-hidden="true">☼</span> Solar Observatory</div><span class="signature">hesam</span></header>
+  <main>
+    <section class="hero"><div class="eyebrow">SOLAR ANALYTICS</div><h1>Plant performance</h1>
+      <p>Inspect solar measurements locally. Your CSV stays in your browser.</p></section>
+    <section class="panel">
+      <div class="upload"><div><h2>Data workspace</h2><p>Required: timestamp, power_kw</p>
+        <p>Optional: temperature_c, power_uncertainty_kw, poa_w_m2</p></div>
+        <label class="file-button">Choose CSV<input id="file" type="file" accept=".csv,text/csv"></label></div>
+      <div id="status" role="status" aria-live="polite">No file selected.</div>
+      <div class="progress-row" id="progress-row" hidden><progress id="progress" max="1" value="0"></progress>
+        <button id="cancel" type="button">Cancel</button></div>
+    </section>
+    <details class="panel" open>
+      <summary>Analysis settings</summary>
+      <div class="settings">
+        <label>Power measurement<select id="mode"><option value="instant">Instantaneous</option><option value="interval">Interval average (start timestamp)</option></select></label>
+        <label>Expected interval (minutes)<input id="minutes" type="number" min="0.01" max="10080" step="any" value="15"></label>
+        <label>Pairwise error correlation ρ<input id="rho" type="number" min="0" max="1" step="any" value="0"></label>
+        <label>Rated DC power (kWp, optional)<input id="rated" type="number" min="0.000001" max="1000000000" step="any" placeholder="Unavailable"></label>
+        <label>Display / filter time zone<select id="zone"><option>UTC</option><option>Asia/Tehran</option><option>Europe/London</option><option>America/New_York</option><option>Asia/Kolkata</option></select></label>
+        <label>Range start (inclusive)<input id="start" type="datetime-local"></label>
+        <label>Range end (exclusive)<input id="end" type="datetime-local"></label>
+        <label>Maximum file size (MiB)<input id="limit" type="number" min="1" max="50" value="20"></label>
+        <label>Maximum data rows<input id="rows" type="number" min="1" max="500000" value="200000"></label>
+      </div>
+      <p>Zone-less CSV timestamps are interpreted as UTC. Instantaneous gaps above 1.5× the expected interval are excluded. Interval averages represent the configured duration.</p>
+      <p>Uncertainty values represent one standard deviation. PR uses AC power, rated DC power and plane-of-array irradiance.</p>
+      <button id="apply" type="button">Apply settings</button>
+    </details>
+    <section id="workspace" hidden>
+      <div id="warnings" role="status"></div>
+      <div id="metrics" class="metrics"></div>
+      <nav class="tabs" aria-label="Analysis views">
+        <button data-tab="overview" aria-pressed="true">Overview</button>
+        <button data-tab="temperature" aria-pressed="false">Temperature</button>
+        <button data-tab="quality" aria-pressed="false">Data quality</button>
+        <button data-tab="exports" aria-pressed="false">Export</button>
+      </nav>
+      <section id="overview" class="view">
+        <div class="panel"><div class="chart-heading"><h2>Power over time</h2>
+          <label><input id="errors" type="checkbox" checked> Error bars</label></div>
+          <div class="chart-controls"><button id="zoom-in">Zoom in</button><button id="zoom-out">Zoom out</button><button id="reset">Reset zoom</button></div>
+          <p>Click a measurement region to inspect and center the next zoom.</p>
+          <div id="power-chart" class="chart"></div><output id="point" aria-live="off">Select a point for its measurement.</output></div>
+        <div class="panel"><h2>Accumulated energy</h2><div id="energy-chart" class="chart"></div></div>
+      </section>
+      <section id="temperature" class="view" hidden><div class="panel"><h2>Temperature and irradiance</h2>
+        <p>Mean power by 5°C temperature and 100 W/m² plane-of-array irradiance bands. Compare within the same irradiance band.</p>
+        <div id="temp-content" class="table-wrap"></div></div></section>
+      <section id="quality" class="view" hidden><div class="panel"><h2>Data quality and assumptions</h2>
+        <p>Input validation counts cover the full file. Duration and coverage refer to the selected observed span.</p>
+        <div id="quality-content"></div></div></section>
+      <section id="exports" class="view" hidden><div class="panel"><h2>Download results</h2><div class="actions">
+        <button id="csv-export">Analyzed CSV</button><button id="power-export">Power PNG</button>
+        <button id="energy-export">Energy PNG</button><button id="report-export">HTML report</button></div></div></section>
+    </section>
+  </main>
+  <footer>Solar Observatory · <span class="signature">hesam</span></footer>
+</body>
+</html>
