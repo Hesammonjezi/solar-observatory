@@ -85,6 +85,20 @@ test("cancel terminates work and prevents a later result",()=>{
   workers[0].send({type:"error",message:"late"});
   assert.equal(get("status").textContent,"Processing canceled.");
 });
+
+test("settings changes are marked and the chart slider queries the selected time",()=>{
+  const {get,workers}=harness();
+  get("minutes").events.input();
+  assert.match(get("settings-status").textContent,/Settings changed/);
+  get("file").events.change({target:{files:[{name:"a.csv",size:10}]}});
+  const input=A.ingest("timestamp,power_kw\n2026-01-01T00:00Z,10\n2026-01-01T00:15Z,20");
+  const {rows,...summary}=A.calculate(input);
+  workers[0].send({type:"done",summary,series:rows});
+  get("point-slider").value="500";
+  get("point-slider").events.input();
+  assert.equal(workers[0].messages.at(-1).type,"point");
+  assert.equal(workers[0].messages.at(-1).time,(rows[0].time+rows[1].time)/2);
+});
 test("file limit and DST ambiguity are rejected before processing",()=>{
   const {get,workers,context}=harness();
   get("file").events.change({target:{files:[{name:"large.csv",size:21*1048576}]}});

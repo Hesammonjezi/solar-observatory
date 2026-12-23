@@ -72,6 +72,7 @@ function run() {
         if(series.length) full=domain=[series[0].time,series.at(-1).time];
         $("progress-row").hidden=true;
         $("status").textContent=file.name+" · "+fmt(summary.count)+" valid samples";
+        if($("settings-status").textContent==="Applying settings…") $("settings-status").textContent="Settings applied.";
         render();
       } else if(m.type==="view") {series=m.series; drawCharts();}
       else if(m.type==="point") {
@@ -88,6 +89,7 @@ function run() {
 }
 function fail(message) {
   stopWorker(); summary=null; $("workspace").hidden=true; $("progress-row").hidden=true;
+  if($("settings-status").textContent==="Applying settings…") $("settings-status").textContent="Check settings and try again.";
   $("status").textContent="Unable to analyze: "+message;
 }
 $("file").addEventListener("change",e=>{
@@ -98,7 +100,14 @@ $("cancel").onclick=()=>{
   stopWorker(); summary=null; $("workspace").hidden=true; $("progress-row").hidden=true;
   $("status").textContent="Processing canceled.";
 };
-$("apply").onclick=()=>run();
+for(const id of ["mode","minutes","rho","rated","zone","start","end","limit","rows"]) {
+  $(id).addEventListener("input",()=>{$("settings-status").textContent="Settings changed. Apply to update results.";});
+  $(id).addEventListener("change",()=>{$("settings-status").textContent="Settings changed. Apply to update results.";});
+}
+$("apply").onclick=()=>{
+  $("settings-status").textContent=file?"Applying settings…":"Settings ready for the next file.";
+  run();
+};
 function metric(label,value) {
   const box=element("div",undefined,"metric");
   box.append(element("small",label),element("strong",value)); return box;
@@ -126,6 +135,7 @@ function render() {
     metric("Sample mean",fmt(s.mean)+" kW"),metric("Time-weighted mean",fmt(s.timeMean)+" kW"),
     metric("Coverage",s.coverage===null?"Unavailable":fmt(s.coverage*100)+"%"),
     metric("Performance ratio",s.pr===null?"Unavailable":fmt(s.pr*100)+"%"));
+  if(s.pr===null) $("metrics").children[5].append(element("small","Requires rated DC power and complete POA irradiance."));
   const warnings=[];
   if(!s.count) warnings.push("No valid measurements in the selected range.");
   if(s.sparse) warnings.push("Few samples. Gap detection and coverage may be unreliable.");
@@ -155,13 +165,15 @@ function render() {
   drawCharts(); $("workspace").hidden=false;
 }
 function chart(key) {
-  const svg=shape("svg",{viewBox:"0 0 900 320",role:"img","aria-label":key==="power_kw"?"Power chart":"Energy chart"});
-  svg.append(shape("rect",{width:900,height:320,fill:"#172936",rx:12}));
+  const narrow=typeof window!=="undefined" && window.innerWidth<=650;
+  const width=narrow?460:900;
+  const svg=shape("svg",{viewBox:"0 0 "+width+" 320","data-right":width-22,role:"img","aria-label":key==="power_kw"?"Power chart":"Energy chart"});
+  svg.append(shape("rect",{width,height:320,fill:"#172936",rx:12}));
   if(!domain || !series.length) {
     svg.append(shape("text",{x:450,y:160,"text-anchor":"middle",fill:"#b1c7d0","font-size":18},"No data in view"));
     return svg;
   }
-  const [a,b]=domain,L=78,R=878,top=24,bottom=258;
+  const [a,b]=domain,L=78,R=width-22,top=24,bottom=258;
   let max=0,min=0;
   const errors=key==="power_kw" && $("errors").checked;
   for(const r of series) if(r[key]!==null) {
@@ -176,8 +188,10 @@ function chart(key) {
     svg.append(shape("path",{d:"M"+L+" "+py+"H"+R,stroke:"#304958"}));
     svg.append(shape("text",{x:L-8,y:py+4,"text-anchor":"end",fill:"#b1c7d0","font-size":12},fmt(v)));
     const t=a+(b-a)*i/4;
-    if(a!==b || i===0) svg.append(shape("text",{x:x(t),y:bottom+21,"text-anchor":i===0?"start":i===4?"end":"middle",
-      fill:"#b1c7d0","font-size":11},displayTime(t).slice(0,16)));
+    if((!narrow || i%2===0) && (a!==b || i===0)) svg.append(shape("text",{x:x(t),y:bottom+21,"text-anchor":i===0?"start":i===4?"end":"middle",
+      fill:"#b1c7d0","font-size":narrow?13:11},narrow?displayTime(t).slice(0,10):displayTime(t).slice(0,16)));
+    if(narrow && i%2===0 && (a!==b || i===0)) svg.append(shape("text",{x:x(t),y:bottom+38,
+      "text-anchor":i===0?"start":i===4?"end":"middle",fill:"#b1c7d0","font-size":13},displayTime(t).slice(11,16)));
   }
   let d="";
   for(const r of series) {
@@ -215,10 +229,22 @@ $("power-chart").addEventListener("click",e=>{
   if(!svg || !domain || !worker || pointPending) return;
   const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;
   const x=p.matrixTransform(svg.getScreenCTM().inverse()).x;
-  const fraction=Math.max(0,Math.min(1,(x-78)/800));
+  const fraction=Math.max(0,Math.min(1,(x-78)/(Number(svg.getAttribute("data-right"))-78)));
   focus=domain[0]+fraction*(domain[1]-domain[0]);
   pointPending=true; worker.postMessage({type:"point",time:focus});
 });
+$("point-slider").addEventListener("input",()=>{
+  if(!domain || !worker) return;
+  focus=domain[0]+Number($("point-slider").value)/1000*(domain[1]-domain[0]);
+  worker.postMessage({type:"point",time:focus});
+});
+if(typeof window!=="undefined") {
+  let resizeTimer;
+  window.addEventListener("resize",()=>{
+    clearTimeout(resizeTimer);
+    resizeTimer=setTimeout(()=>{if(summary) drawCharts();},150);
+  });
+}
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
   document.querySelectorAll(".view").forEach(v=>v.hidden=v.id!==b.dataset.tab);

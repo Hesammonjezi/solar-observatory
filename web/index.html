@@ -13,17 +13,18 @@
 <body>
   <header class="topbar"><div class="brand"><span aria-hidden="true">☼</span> Solar Observatory</div><span class="signature">hesam</span></header>
   <main>
-    <section class="hero"><div class="eyebrow">SOLAR ANALYTICS</div><h1>Plant performance</h1>
+    <section class="hero"><h1>Plant performance</h1>
       <p>Inspect solar measurements locally. Your CSV stays in your browser.</p></section>
     <section class="panel">
       <div class="upload"><div><h2>Data workspace</h2><p>Required: timestamp, power_kw</p>
         <p>Optional: temperature_c, power_uncertainty_kw, poa_w_m2</p></div>
         <label class="file-button">Choose CSV<input id="file" type="file" accept=".csv,text/csv"></label></div>
       <div id="status" role="status" aria-live="polite">No file selected.</div>
+      <a class="sample-link" href="sample.csv" download>Download sample CSV</a>
       <div class="progress-row" id="progress-row" hidden><progress id="progress" max="1" value="0"></progress>
         <button id="cancel" type="button">Cancel</button></div>
     </section>
-    <details class="panel" open>
+    <details class="panel">
       <summary>Analysis settings</summary>
       <div class="settings">
         <label>Power measurement<select id="mode"><option value="instant">Instantaneous</option><option value="interval">Interval average (start timestamp)</option></select></label>
@@ -39,6 +40,7 @@
       <p>Zone-less CSV timestamps are interpreted as UTC. Instantaneous gaps above 1.5× the expected interval are excluded. Interval averages represent the configured duration.</p>
       <p>Uncertainty values represent one standard deviation. PR uses AC power, rated DC power and plane-of-array irradiance.</p>
       <button id="apply" type="button">Apply settings</button>
+      <span id="settings-status" role="status" aria-live="polite"></span>
     </details>
     <section id="workspace" hidden>
       <div id="warnings" role="status"></div>
@@ -53,8 +55,10 @@
         <div class="panel"><div class="chart-heading"><h2>Power over time</h2>
           <label><input id="errors" type="checkbox" checked> Error bars</label></div>
           <div class="chart-controls"><button id="zoom-in">Zoom in</button><button id="zoom-out">Zoom out</button><button id="reset">Reset zoom</button></div>
-          <p>Click a measurement region to inspect and center the next zoom.</p>
-          <div id="power-chart" class="chart"></div><output id="point" aria-live="off">Select a point for its measurement.</output></div>
+          <p>Click the chart or use the slider to inspect a measurement.</p>
+          <div id="power-chart" class="chart"></div>
+          <label class="point-control">Inspect time <input id="point-slider" type="range" min="0" max="1000" value="500"></label>
+          <output id="point" aria-live="polite">Select a point for its measurement.</output></div>
         <div class="panel"><h2>Accumulated energy</h2><div id="energy-chart" class="chart"></div></div>
       </section>
       <section id="temperature" class="view" hidden><div class="panel"><h2>Temperature and irradiance</h2>
