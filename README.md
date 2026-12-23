@@ -1,6 +1,27 @@
 # Solar Observatory
 
-Local solar performance dashboard · hesam
+## About
+
+I built Solar Observatory to make solar plant data easier to explore. It turns
+CSV measurements into clear power and energy charts, data quality checks, and
+useful comparisons across temperature and irradiance conditions.
+
+I wanted the analysis to stay transparent and practical. Solar Observatory
+offers both instantaneous-power and interval-average methods, accounts for
+measurement uncertainty when the required data is available, and keeps CSV
+processing in the browser.
+
+**Built by hesam**
+
+## What it can do
+
+- Analyze solar plant CSV data locally in the browser.
+- Plot power and accumulated energy, with zoom and point inspection.
+- Check missing, invalid, duplicate, and conflicting measurements.
+- Compare power across temperature and irradiance bands.
+- Calculate energy uncertainty and Performance Ratio when the required inputs
+  are present.
+- Export analyzed CSV files, PNG charts, and HTML reports.
 
 ## Run
 
